@@ -1,0 +1,13 @@
+{
+  "name": "swanmere-24",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bake": "node --max-old-space-size=8192 tools/bake.mjs",
+    "start": "node server.mjs",
+    "test": "node --test 'test/chain-*.test.mjs' && node --test test/nav.test.mjs"
+  },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "playwright": "1.66.1" }
+}

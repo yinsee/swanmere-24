@@ -1,0 +1,16 @@
+// Hand-drawn pictograms. The play screen uses these in place of words. 48x48 strokes.
+const P = {
+  door: 'M14 43V6h21v37M9 43h31M30 25v2', doorOpen: 'M14 43V6h21v37M9 43h31M14 6l13 5v36l-13-4M23 27v2', doorLock: 'M9 43V5h19v38M5 43h26M24 24v2M33 27v-4a4 4 0 0 1 8 0v4M31 27h12v10H31z',
+  drawer: 'M7 11h34v10H7zM7 21l4 7h26l4-7M10 28v13h28V28M21 16h6M20 34h8', cabinet: 'M9 6h30v34H9zM12 40v4M36 40v4M24 6v34M20 22v4M28 22v4', hide: 'M10 4h28v40H10zM15 11h18M15 16h18M15 21h18M21 31a3 3 0 1 0 6 0 3 3 0 1 0-6 0M17 44c0-9 14-9 14 0',
+  hand: 'M15 27V13a3 3 0 0 1 6 0v10V9a3 3 0 0 1 6 0v14V11a3 3 0 0 1 6 0v15l3-6c2-3 6-1 5 2l-6 15c-2 5-5 8-11 8-7 0-13-5-14-13l-2-7c-1-4 4-5 5-2z', eye: 'M4 24c9-15 31-15 40 0-9 15-31 15-40 0zM18 24a6 6 0 1 0 12 0 6 6 0 1 0-12 0', eyeOff: 'M4 24c9-15 31-15 40 0-9 15-31 15-40 0zM8 42L40 6',
+  key: 'M8 17a9 9 0 1 0 18 0 9 9 0 1 0-18 0M23 23l18 18M34 34l5-5M29 29l4-4', lock: 'M12 22h24v20H12zM16 22v-6a8 8 0 0 1 16 0v6M24 30v5', unlock: 'M12 22h24v20H12zM16 22v-8a8 8 0 0 1 15-4M24 30v5', keypad: 'M10 5h28v38H10zM17 14h1M24 14h1M31 14h1M17 23h1M24 23h1M31 23h1M17 32h1M24 32h1M31 32h1', symbols: 'M13 5l8 14H5zM36 5a7 7 0 1 0 1 14 9 9 0 0 1-1-14M5 30l15 13M20 30L5 43M28 36h16M36 28v16',
+  note: 'M11 4h19l8 8v32H11zM30 4v8h8M17 19h14M17 26h14M17 33h9', battery: 'M5 15h34v18H5zM39 20h4v8h-4M11 20v8M17 20v8M23 20v8', pill: 'M10 30l20-20a7 7 0 0 1 10 10L20 40a7 7 0 0 1-10-10zM20 20l10 10', bolt: 'M27 3L10 27h12l-3 18 19-26H25z', lever: 'M12 6h24v36H12zM24 30V14M19 12h10M20 34h8',
+  up: 'M24 41V8M10 21L24 7l14 14', exit: 'M5 43V5h20v38M31 24h14M39 17l7 7-7 7M20 24v2', run: 'M29 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M31 16l-11-2-8 7M29 16l-6 13 10 5-3 11M23 29l-5 9H7M30 20l5 6h7', walk: 'M20 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M24 14v15l8 15M24 29l-8 15M24 17l-8 10M24 17l8 9', crouch: 'M27 13a4 4 0 1 0 8 0 4 4 0 1 0-8 0M28 21l-13 7 3 9h13l2 7M18 37l-5 7M27 23l8 8',
+  torch: 'M4 19h15l7-6v22l-7-6H4zM31 14l10-6M32 24h12M31 34l10 6M11 24h2', watch: 'M12 24a12 12 0 1 0 24 0 12 12 0 1 0-24 0M24 17v7l5 4M17 13l1-9h12l1 9M17 35l1 9h12l1-9', map: 'M4 10l13-5 14 5 13-5v33l-13 5-14-5-13 5zM17 5v33M31 10v33', pause: 'M16 8v32M32 8v32', play: 'M14 6l26 18-26 18z', house: 'M4 24L24 6l20 18M10 20v23h28V20M20 43V30h8v13', replay: 'M39 24a15 15 0 1 1-5-11M35 4v10H25', close: 'M10 10l28 28M38 10L10 38', heart: 'M24 42C-4 24 12 2 24 15 36 2 52 24 24 42z', keys: 'M5 12h38v24H5zM11 19h1M18 19h1M25 19h1M32 19h1M38 19h1M14 29h20', question: 'M15 16c0-14 20-13 19-1-1 8-10 8-10 17M24 41v1', nomove: 'M24 5v38M10 24h28',
+};
+export const icon = (n, s = 34, c = '') => `<svg class="ic ${c}" width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+export const cap = k => `<kbd>${k}</kbd>`;
+// The house in section: four floors. Dark floors have no power. The bolt marks the switch.
+export const floors = power => `<svg class="ic" width="92" height="104" viewBox="0 0 92 104"><path d="M6 26L46 5l40 21"/>${[3, 2, 1, 0].map((f, i) => `<rect x="12" y="${27 + i * 18}" width="68" height="17" class="${power[f] ? 'lit' : 'off'}"/>`).join('')}<path class="red" d="M49 82l-6 8h6l-3 8"/></svg>`;
+// Each key and its lock share one dull colour. The front door is dull red.
+export const tint = (i, l = 56) => i === 'main' ? `hsl(8, 52%, ${l - 8}%)` : `hsl(${Math.round(200 + i * 137.5) % 360}, 40%, ${l}%)`;

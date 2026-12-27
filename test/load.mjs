@@ -1,0 +1,3 @@
+import fs from 'node:fs'; import zlib from 'node:zlib'; import { Nav, Occ } from '../src/nav.js';
+export function load() { const u = f => new URL('../assets/' + f, import.meta.url); const meta = JSON.parse(fs.readFileSync(u('house.json'))), raw = zlib.gunzipSync(fs.readFileSync(u('house.bin.gz'))), ab = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length), w = meta.walk;
+  return { meta, ab, nav: new Nav(w, new Uint8Array(ab, w.counts, w.nx * w.nz), new Int16Array(ab, w.hs, w.n)), occ: new Occ(meta.occ, new Uint8Array(ab, meta.occ.o, meta.occ.n[0] * meta.occ.n[1] * meta.occ.n[2])) }; }

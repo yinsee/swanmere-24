@@ -1,0 +1,2 @@
+export function rng(seed) { let a = seed >>> 0; const f = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  f.int = n => Math.floor(f() * n); f.range = (a, b) => a + (b - a) * f(); f.pick = a => a[f.int(a.length)]; f.shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = f.int(i + 1);[b[i], b[j]] = [b[j], b[i]]; } return b; }; return f; }
