@@ -59,6 +59,8 @@ export class House {
     for (const d of [...this.doors.values(), ...this.boxes.values()]) { d.center = d.box.getCenter(new THREE.Vector3()); }
     for (const d of this.doors.values()) this.setupDoor(d);
     for (const d of this.boxes.values()) d.open = false;
+    { // iron bars across the foot of the garden stairs: no way out through the garage
+      const iron = patch(new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: .55, metalness: .6 })), bar = (w, h, x, y) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, .035), iron); q.position.set(x, y, 5.98); q.castShadow = true; gate.add(q); }, gate = this.gate = new THREE.Group(); for (let x = 17.15; x < 19.3; x += .14) bar(.03, 3.2, x, -2.4); for (const y of [-3.75, -2.7, -1.65]) bar(2.2, .06, 18.2, y); this.group.add(gate); }
     this.carFloor = 2; this.carY = LEVEL_Y[2]; this.car.userData.base = LEVEL_Y[2];
     return this;
   }
@@ -68,7 +70,7 @@ export class House {
     d.closedT = d.storedOpen ? 1 : 0; d.openT = 1 - d.closedT; const box = new THREE.Box3();
     for (const p of d.parts) { this.apply(p, d.closedT); p.g.updateMatrixWorld(true); box.union(p.m.geometry.boundingBox.clone().applyMatrix4(p.m.matrixWorld)); }
     const b = d.blocker = { x0: box.min.x, x1: box.max.x, y0: box.min.y, y1: box.max.y, z0: box.min.z, z1: box.max.z, on: false, door: d }; for (const [p, q] of [['x0', 'x1'], ['z0', 'z1']]) if (b[q] - b[p] > .4) { b[p] += .06; b[q] -= .06; }
-    this.nav.blockers.push(b); d.center = box.getCenter(new THREE.Vector3()); d.floor = floorOf(box.min.y + .1); this.setDoor(d, false, true);
+    d.shut = d.id === 'piano-lounge'; /* the ground floor has one way out: the front door */ this.nav.blockers.push(b); d.center = box.getCenter(new THREE.Vector3()); d.floor = floorOf(box.min.y + .1); this.setDoor(d, false, true);
   }
   setDoor(d, open, now) { d.open = open; d.target = open ? d.openT : d.closedT; if (now) { d.t = d.target; for (const p of d.parts) this.apply(p, d.t); } d.blocker.on = !open; }
   setBox(d, open) { d.open = open; d.target = open ? 1 : 0; }

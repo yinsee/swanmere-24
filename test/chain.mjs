@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { load } from './load.mjs'; import { generate, START, FRONT, blockProp } from '../src/puzzle.js'; import { CFG, ROOMS } from '../src/config.js';
-const { nav, occ, meta } = load(); 
+const { nav, occ, meta } = load(); nav.setShaft(-3.3, 4.1, [-7.56, -3.963, .025, 4.485]);
 const reach = (D, s) => { const k = nav.even(nav.nearest(s.x, s.y, s.z, .6, .4)); return k < 0 ? Infinity : D[k]; };
 export function chainTest(difficulty) { test(`lock chain is solvable: ${difficulty}, 12 seeds`, () => {
   const rooms = new Set(); for (let seed = 1; seed <= 12; seed++) {

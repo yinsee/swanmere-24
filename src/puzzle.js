@@ -1,7 +1,6 @@
 // Places cabinets, builds the lock chain, and checks that everything can be reached. Pure logic (tested in node).
 import { CFG, ROOMS, LEVEL_Y, roomAt, floorOf } from './config.js';
 import { rng } from './rng.js';
-export const NUM = ['壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖', '拾', '拾壹', '拾贰'];
 export const SYMBOLS = 12;
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export const START = { x: -.5, y: .025, z: 1.2 };
@@ -11,7 +10,7 @@ export function wallSpots(nav, occ, doors, { w = .62, d = .36, h = 1.0, clear = 
   const out = [];
   for (let k = 0; k < nav.n; k += stride) {
     const [x, y, z] = nav.pos(k); if (y < -8 || Math.min(...LEVEL_Y.map(l => Math.abs(l - y))) > .14) continue;
-    const room = roomAt(x, y, z); if (!room || room.transit || room.id === 'gstair' || (room.id === 'garage' && x > 21)) continue;
+    const room = roomAt(x, y, z); if (!room || room.transit || (room.id === 'garage' && x > 21)) continue;
     if (Math.hypot(x - FRONT.x, z - FRONT.z) < 2.2 && room.f === 2) continue;
     for (const [a, b] of DIRS) {
       if (nav.span(x + a * nav.cell, y, z + b * nav.cell, .1) >= 0) continue;
@@ -35,9 +34,8 @@ export function modelContainers(meta, nav) {
 }
 export function doorCentres(meta) { const seen = new Map(); for (const o of meta.movers) if (o.type === 'door') { const b = o.box, c = { x: (b[0] + b[3]) / 2, y: Math.max(...LEVEL_Y.filter(l => l <= b[1] + .3)), z: (b[2] + b[5]) / 2 }; seen.set(o.id, c); if (o.open && o.offset) seen.set(o.id + '#', { ...c, x: c.x + o.offset[0], z: c.z + o.offset[2] }); if (o.open && o.pivot) seen.set(o.id + '#', { ...c, x: o.pivot[0], z: o.pivot[2] }); } return [...seen.values()]; }
 
-// The lift is ignored here: every place must be reachable on foot.
-export function generate(o) { const sh = o.nav.shaft; o.nav.shaft = null; try { return build(o); } finally { o.nav.shaft = sh; } }
-function build({ nav, occ, meta, seed, difficulty }) {
+// The lift is the only way to the two lower floors, so nav.setShaft() must be set. The lift always works, also without power.
+export function generate({ nav, occ, meta, seed, difficulty }) {
   const N = CFG.locks[difficulty], gap = CFG.minGap[difficulty]; if (!generate.cache) generate.cache = { small: wallSpots(nav, occ, doorCentres(meta)), tall: wallSpots(nav, occ, doorCentres(meta), { w: .86, d: .56, h: 1.95, clear: 1.2 }), boxes: modelContainers(meta, nav) };
   const C = generate.cache; if (!C.base) { nav.block.fill(0); const D = nav.flood(START); C.base = []; for (let k = 0; k < nav.n; k++) if (isFinite(D[k])) C.base.push(k); }
   for (let attempt = 0; attempt < 40; attempt++) {

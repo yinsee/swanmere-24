@@ -1,7 +1,7 @@
 // A thin line around the thing that E will use, and around the lock that fits a held key.
 // Copies of the meshes are drawn to a small mask; the final pass draws the edge of the mask.
 import * as THREE from 'three';
-const N = 4, BONE = [.85, .8, .68], tmp = new THREE.Color();
+const N = 4, GREEN = [.2, 1, .42], tmp = new THREE.Color();
 export const rgb = css => { const o = { r: 0, g: 0, b: 0 }; tmp.setStyle(css).getRGB(o, THREE.SRGBColorSpace); return [o.r, o.g, o.b]; };
 export class Outline {
   constructor(renderer) {
@@ -12,7 +12,7 @@ export class Outline {
   size(w, h) { this.rt.setSize(Math.max(4, w >> 1), Math.max(4, h >> 1)); }
   // want: [{ id, roots: [Object3D], or box: [x, y, z, w, h, d], color, k }]. Lines fade in and out.
   set(want, dt) {
-    for (const e of this.live.values()) e.to = 0; for (const w of want) { const e = this.live.get(w.id) || { k: 0 }; Object.assign(e, w, { k: e.k, to: w.k, color: w.color || BONE }); this.live.set(w.id, e); }
+    for (const e of this.live.values()) e.to = 0; for (const w of want) { const e = this.live.get(w.id) || { k: 0 }; Object.assign(e, w, { k: e.k, to: w.k, color: w.color || GREEN }); this.live.set(w.id, e); }
     for (const [id, e] of this.live) { e.k += (e.to - e.k) * Math.min(1, dt * (e.to > e.k ? 9 : 14)); if (e.to === 0 && e.k < .02) this.live.delete(id); }
   }
   render(cam) {

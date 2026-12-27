@@ -12,7 +12,7 @@ const kindOf = k => KIND[k] ?? (/asphalt|gravel|rock|paver|xcourt|kerb|cut/.test
 const floorOf = z => z < -4.05 ? 0 : z < -0.12 ? 1 : z < 4.42 ? 2 : 3;
 
 // ---- classify movable parts
-const DOOR = /^(sw-room-|sw-upper-(suite|robe|bath|powder|wc|shower)$|sm-1|tc-B|piano-|suite-(west|east)|sw-range-vault|lift-door)/;
+const DOOR = /^(balcony-|sw-room-|sw-upper-(suite|robe|bath|powder|wc|shower)$|sm-1|tc-B|piano-|suite-(west|east)|sw-range-vault|lift-door)/;
 const BOX = /(drawer|robe--|island|fridge|freezer|oven|prep-|wash|bed13|sink-|range-case|bag-)/;
 const SKIPSTATIC = /^sw-loft/;
 const classify = id => DOOR.test(id) ? 'door' : BOX.test(id) ? 'box' : id === 'lift-car' ? 'car' : null;
@@ -33,6 +33,37 @@ function raster(a, b, c, step, fn) {
   const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
   const n = Math.max(1, Math.ceil(Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(ux - vx, uy - vy, uz - vz)) / step));
   for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) { const s = i / n, t = j / n; fn(a[0] + ux * s + vx * t, a[1] + uy * s + vy * t, a[2] + uz * s + vz * t); }
+}
+// ---- balcony doors. Each upstairs window bay is one fixed pane with three mullions. The middle of the bay
+// becomes a pair of glass doors that swing out to the balcony. A bay with a wall or furniture behind it stays shut.
+{
+  const comps = p => { // connected solids of one part: [bounds, set of face starts]
+    const n = p.v.length / 3, u = Int32Array.from({ length: n }, (_, i) => i), root = i => { while (u[i] !== i) i = u[i] = u[u[i]]; return i; }, w = new Map();
+    for (let i = 0; i < n; i++) { const k = [0, 1, 2].map(c => p.v[i * 3 + c].toFixed(3)).join(); if (w.has(k)) u[root(i)] = root(w.get(k)); else w.set(k, i); }
+    for (let t = 0; t < p.f.length; t += 3) { u[root(p.f[t])] = root(p.f[t + 1]); u[root(p.f[t + 1])] = root(p.f[t + 2]); }
+    const o = new Map(); for (let t = 0; t < p.f.length; t += 3) { const r = root(p.f[t]); let c = o.get(r); if (!c) o.set(r, c = { b: [9e9, 9e9, 9e9, -9e9, -9e9, -9e9], f: [], p }); c.f.push(t); for (let k = 0; k < 3; k++) for (let a = 0; a < 3; a++) { const x = p.v[p.f[t + k] * 3 + a]; c.b[a] = Math.min(c.b[a], x); c.b[a + 3] = Math.max(c.b[a + 3], x); } }
+    return [...o.values()];
+  };
+  const upper = b => b[2] > 4.4 && b[5] < 7.7, live = d.parts.filter(p => p.end >= 99 && !p.motion && ['glass', 'iron', 'honey', 'hemp'].includes(p.mat)), all = live.flatMap(comps).filter(c => upper(c.b)), gone = new Map(), extra = [];
+  const boxMesh = b => { const v = [], q = []; for (const [a, s] of [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1]]) { const i = (a + 1) % 3, j = (a + 2) % 3, n = v.length / 3, P = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => { const r = [0, 0, 0]; r[a] = b[a + 3 * s]; r[i] = b[i + 3 * x]; r[j] = b[j + 3 * y]; return r; }); if (!s) P.reverse(); P.forEach(r => v.push(...r)); q.push(n, n + 1, n + 2, n, n + 2, n + 3); } return [v, q]; };
+  const emitBox = (mat, b, motion) => { const [v, f] = boxMesh(b); extra.push({ name: 'Balcony door', mat, v, f, end: 99, smooth: false, motion }); };
+  const boxes = []; for (const p of d.parts) if (p.end >= 99 && !DROP.test(p.name)) for (let t = 0; t < p.f.length; t += 3) { const b = [9e9, 9e9, 9e9, -9e9, -9e9, -9e9]; for (let k = 0; k < 3; k++) for (let a = 0; a < 3; a++) { const x = p.v[p.f[t + k] * 3 + a]; if (x < b[a]) b[a] = x; if (x > b[a + 3]) b[a + 3] = x; } if (b[5] > 4.75 && b[2] < 6.3 && (Math.max(Math.abs(b[1]), Math.abs(b[4])) > 5 || Math.max(Math.abs(b[0]), Math.abs(b[3])) > 21)) boxes.push([b, p]); }
+  const curtains = all.filter(q => q.p.mat === 'hemp' && q.b[5] - q.b[2] > 2.8); let made = 0; for (const g of all.filter(c => c.p.mat === 'glass')) {
+    const b = g.b, along = b[3] - b[0] > b[4] - b[1] ? 0 : 1, nor = 1 - along, lo = b[along], hi = b[along + 3], c = (lo + hi) / 2, wall = (b[nor] + b[nor + 3]) / 2, out = Math.sign(wall); if (hi - lo < 2.2 || Math.abs(Math.abs(wall) - (nor ? 5.89 : 21.89)) > .1 || (nor && Math.abs(c) < 3)) continue;
+    const bars = all.filter(q => q.p.mat === 'iron' && q.b[along] > lo + .1 && q.b[along + 3] < hi - .1 && q.b[along + 3] - q.b[along] < .1 && q.b[nor] < wall + .1 && q.b[nor + 3] > wall - .1 && q.b[5] > 7.5).sort((x, y) => x.b[along] - y.b[along]); if (bars.length !== 3) continue;
+    const [ql, mid, qr] = bars, m = (mid.b[along] + mid.b[along + 3]) / 2, x0 = ql.b[along + 3], x1 = qr.b[along], inner = wall - out * .9, outer = wall + out * .9, n0 = Math.min(inner, outer), n1 = Math.max(inner, outer);
+    const drape = curtains.filter(q => q.b[nor] < n1 && q.b[nor + 3] > n0 && q.b[along + 3] > x0 - .05 && q.b[along] < x1 + .05); // a closed curtain is drawn aside
+    const hit = boxes.find(([q, p]) => p.name !== 'leaf' && !(p.mat === 'hemp' && q[5] - q[2] > 2.8) && q[along] < m + .5 && q[along + 3] > m - .5 && q[nor] < n1 && q[nor + 3] > n0 && !(q[nor] > Math.abs(wall) * out - .08 - (out < 0 ? .06 : 0) && q[nor + 3] < Math.abs(wall) * out + .08 + (out > 0 ? .06 : 0))); if (hit) { console.log('bay stays shut', along ? 'x' : 'y', wall.toFixed(1), 'at', m.toFixed(1), hit[1].name.slice(0, 40), hit[0].map(x => x.toFixed(2)).join()); continue; }
+    const cut = q => { const s = gone.get(q.p) || new Set(); q.f.forEach(t => s.add(t)); gone.set(q.p, s); }; cut(g); cut(mid); drape.forEach(cut); for (const h of all) if (h.p.mat === 'honey' && Math.abs((h.b[along] + h.b[along + 3]) / 2 - m) < .3 && Math.abs((h.b[nor] + h.b[nor + 3]) / 2 - wall) < .3) cut(h);
+    const B = (a0, a1, n0, n1, z0, z1) => along ? [n0, a0, z0, n1, a1, z1] : [a0, n0, z0, a1, n1, z1], pane = [wall - .006, wall + .006], id = `balcony-${'xy'[nor]}${out > 0 ? 'p' : 'n'}${Math.round(m)}`;
+    emitBox('glass', B(lo, x0, ...pane, 4.54, 7.6)); emitBox('glass', B(x1, hi, ...pane, 4.54, 7.6)); emitBox('glass', B(x0, x1, ...pane, 7.04, 7.6)); emitBox('iron', B(m - .033, m + .033, wall - .04, wall + .07, 7.04, 7.64));
+    for (const s of [1, -1]) { // s: the leaf runs from its hinge in direction s
+      const h = s > 0 ? x0 + .006 : x1 - .006, e = m - s * .004, a = Math.min(h, e), z = Math.max(h, e), pv = along ? [wall, h, 4.5] : [h, wall, 4.5], turn = (along ? -s * out : s * out) * 1.45, mo = { id, en: 'Balcony door', zh: '阳台门', open: false, pivot: pv, angle: turn, axis: 'z', floor: 3 }, T = [wall - .028, wall + .028];
+      emitBox('iron', B(a, a + .065, ...T, 4.51, 6.92), mo); emitBox('iron', B(z - .065, z, ...T, 4.51, 6.92), mo); emitBox('iron', B(a, z, ...T, 4.51, 4.66), mo); emitBox('iron', B(a, z, ...T, 6.84, 6.92), mo); emitBox('glass', B(a + .06, z - .06, ...pane, 4.65, 6.85), mo);
+      const hx = e - s * .033; for (const k of [-1, 1]) emitBox('honey', B(hx - .014, hx + .014, wall + k * .055 - .014, wall + k * .055 + .014, 5.35, 5.95), mo);
+    } made++;
+  }
+  for (const [p, s] of gone) p.f = p.f.filter((_, i) => !s.has(i - i % 3)); d.parts.push(...extra); console.log('balcony doors:', made);
 }
 let kept = 0, dropped = 0;
 for (const p of d.parts) {
@@ -117,9 +148,10 @@ for (let c = 0; c < NX * NY; c++) { let top = -1; const base = c * NZ;
 for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const x = R.x0 + (i + .5) * WC, y = R.y0 + (j + .5) * WC; if (x > -4.14 && x < -2.47 && y > -5.1 && y < -3.3) cols[i + NX * j] = [...LEVELS]; if (x > -3.85 && x < -2.75 && y >= -3.3 && y < -2.6) cols[i + NX * j] = [...LEVELS]; }
 const near = (c, z, s) => { for (const q of cols[c]) if (Math.abs(q - z) <= s) return true; return false; };
 const ring = []; const rr = Math.ceil(RAD / WC); for (let a = -rr; a <= rr; a++) for (let b = -rr; b <= rr; b++) if ((a || b) && Math.hypot(a, b) * WC <= RAD + .01) ring.push([a, b]);
-// The playable area outside: rear portico strip, rotunda, and garden stair. Upstairs: inside, plus the library.
+// Playable: the inside of the house, and upstairs also the library and the balcony all round. Nothing on the ground outside.
 const inside = (x, y) => x > -21.95 && x < 21.95 && y > -5.98 && y < 5.98, rot = (x, y) => Math.hypot(x + 19, y + 14.5) < 4.7 || (x > -20.4 && x < -17.6 && y < -5.8 && y > -12);
-const allowed = (x, y, z) => z > 6 ? false : z > 3 ? inside(x, y) || rot(x, y) || (x > 15 && x < 20 && y < -9) : z > -1 ? inside(x, y) || rot(x, y) || (x > -20.4 && x < 20.4 && y > -10.3 && y < -5.9) || (x > 14.9 && x < 20.2 && y > -18.2 && y < -5.9) : true;
+const balcony = (x, y) => x > -23.9 && x < 23.9 && y > -8.5 && y < 8;
+const allowed = (x, y, z) => z > 6 ? false : z > 3 ? balcony(x, y) || rot(x, y) : z > -1 ? inside(x, y) : y > -5.98;
 for (let c = 0; c < cols.length; c++) { const x = R.x0 + (c % NX + .5) * WC, y = R.y0 + ((c / NX | 0) + .5) * WC; cols[c] = cols[c].filter(z => allowed(x, y, z)); }
 const er = cols.map((q, c) => { const i = c % NX, j = c / NX | 0; return q.filter(z => ring.every(([a, b]) => { const x = i + a, y = j + b; return x >= 0 && y >= 0 && x < NX && y < NY && near(x + NX * y, z, STEP * Math.max(1, Math.hypot(a, b))); })); });
 // connected components

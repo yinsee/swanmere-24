@@ -23,3 +23,7 @@
 规则和数值在 `src/config.js`。网址加 `?seed=7` 固定布局，加 `?dev` 显示帧率。地图只画出玩家去过的房间。
 
 `vendor/three/` 是 three.js 0.188.0 (MIT) 的副本，GitHub Pages 需要它。
+
+首层和地下层没有别的出口：唯一的出口是大门。去地下层要坐电梯。二楼的玻璃门可以打开，外面是环绕全屋的阳台。
+
+标题的毛笔字来自 Zhi Mang Xing 字体 (SIL OFL 1.1，见 `vendor/fonts/OFL.txt`)。
